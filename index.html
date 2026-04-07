@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>おこづかいちょう</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+  min-height: 100vh;
+  padding: 12px;
+  transition: background 0.4s;
+}
+body.theme-r { background: linear-gradient(180deg, #d5eef8 0%, #e8f4f8 100%); }
+body.theme-s { background: linear-gradient(180deg, #fce4ec 0%, #f8e8e8 100%); }
+
+/* ===== Header ===== */
+.app-title {
+  text-align: center;
+  font-size: 1.6rem;
+  margin-bottom: 12px;
+  transition: color 0.3s;
+}
+.theme-r .app-title { color: #5a7a8a; }
+.theme-s .app-title { color: #a0706a; }
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.tab {
+  padding: 10px 28px;
+  border: 3px solid transparent;
+  border-radius: 20px 20px 4px 4px;
+  font-size: 1.05rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(255,255,255,0.5);
+  color: #aaa;
+}
+.tab:hover { transform: translateY(-2px); }
+.tab.active-r { background: #fff; border-color: #8bbad4; color: #4a7a94; }
+.tab.active-s { background: #fff; border-color: #e8a0a0; color: #a06060; }
+
+/* ===== Cards ===== */
+.card {
+  background: white;
+  border-radius: 18px;
+  padding: 18px;
+  max-width: 900px;
+  margin: 0 auto 14px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  border: 2px solid rgba(0,0,0,0.04);
+}
+
+/* ===== Info Panel (task explanation) ===== */
+.info-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 0;
+}
+.info-box {
+  background: #f9f9f5;
+  border-radius: 14px;
+  padding: 14px;
+  border: 1.5px solid #e8e4d8;
+}
+.info-box h3 {
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.theme-r .info-box h3 { color: #4a7a94; }
+.theme-s .info-box h3 { color: #a06060; }
+.info-box ul { list-style: none; font-size: 0.85rem; color: #666; }
+.info-box ul li { padding: 3px 0; display: flex; align-items: center; gap: 6px; }
+.info-box .amount { font-weight: bold; color: #4caf50; margin-left: auto; white-space: nowrap; }
+.info-box .penalty { font-weight: bold; color: #e53935; margin-left: auto; white-space: nowrap; }
+.info-box .no-money { font-size: 0.75rem; color: #999; }
+
+/* ===== Month Nav ===== */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.month-nav button {
+  background: none;
+  border: 2px solid #ddd;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.month-nav button:hover { background: #f5f5f5; border-color: #bbb; }
+.month-label { font-size: 1.2rem; font-weight: bold; color: #555; min-width: 120px; text-align: center; }
+
+/* ===== Summary ===== */
+.summary-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.summary-item {
+  flex: 1;
+  min-width: 100px;
+  text-align: center;
+  padding: 10px;
+  border-radius: 14px;
+  background: #f9f9f5;
+  border: 1.5px solid #e8e4d8;
+}
+.summary-item .label { font-size: 0.75rem; color: #888; margin-bottom: 2px; }
+.summary-item .value { font-size: 1.4rem; font-weight: bold; }
+.theme-r .summary-item .value { color: #4a7a94; }
+.theme-s .summary-item .value { color: #a06060; }
+.summary-item .value.earned { color: #4caf50; }
+.summary-item .value.spent { color: #e53935; }
+
+/* ===== Table ===== */
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  min-width: 580px;
+}
+thead th {
+  padding: 8px 4px;
+  font-size: 0.72rem;
+  color: #777;
+  border-bottom: 2px solid #e0dcd0;
+  white-space: nowrap;
+  text-align: center;
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+.theme-r thead th { background: #eaf4fa; }
+.theme-s thead th { background: #fdf0ef; }
+tbody tr { transition: background 0.1s; }
+tbody tr:hover { background: rgba(0,0,0,0.02); }
+tbody td {
+  padding: 6px 4px;
+  text-align: center;
+  border-bottom: 1px solid #f0ece0;
+  vertical-align: middle;
+}
+.day-cell { font-weight: bold; color: #888; width: 36px; }
+.today-row { background: rgba(255, 235, 59, 0.12); }
+.theme-r .today-row { background: rgba(139, 186, 212, 0.12); }
+.theme-s .today-row { background: rgba(232, 160, 160, 0.12); }
+
+/* Checkbox styling */
+.task-check {
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  accent-color: #4caf50;
+  margin: 0;
+}
+.chore-check {
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  accent-color: #ff9800;
+  margin: 0;
+}
+
+/* Spending input */
+.spend-input {
+  width: 60px;
+  padding: 4px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 0.82rem;
+  background: #fffdf8;
+}
+.spend-input:focus { outline: none; border-color: #f48fb1; background: #fff; }
+
+/* Daily totals */
+.daily-earn { color: #4caf50; font-weight: bold; font-size: 0.8rem; }
+.daily-balance { font-weight: bold; font-size: 0.82rem; }
+.daily-spend { color: #e53935; font-weight: bold; font-size: 0.8rem; }
+
+/* Bonus row */
+.bonus-section { margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed #e0dcd0; }
+.bonus-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bonus-row label { font-size: 0.9rem; color: #555; font-weight: bold; }
+.bonus-input {
+  width: 50px;
+  padding: 6px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.bonus-input:focus { outline: none; border-color: #fdd835; }
+.bonus-result { font-weight: bold; color: #4caf50; font-size: 0.95rem; }
+
+/* ===== Spending Log ===== */
+.spend-log-title { font-size: 0.95rem; font-weight: bold; color: #555; margin-bottom: 8px; }
+.spend-log-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.spend-log-form .field { display: flex; flex-direction: column; gap: 2px; }
+.spend-log-form .field label { font-size: 0.72rem; color: #888; }
+.spend-log-form .field input {
+  padding: 7px 10px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.spend-log-form .field input:focus { outline: none; border-color: #f48fb1; }
+.spend-log-form button {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: white;
+  cursor: pointer;
+}
+.theme-r .spend-log-form button { background: #8bbad4; }
+.theme-s .spend-log-form button { background: #e8a0a0; }
+.spend-list { max-height: 200px; overflow-y: auto; }
+.spend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  margin-bottom: 4px;
+  background: #fef8f8;
+  font-size: 0.85rem;
+}
+.spend-item .s-date { color: #999; font-size: 0.78rem; min-width: 36px; }
+.spend-item .s-desc { flex: 1; color: #555; }
+.spend-item .s-amount { color: #e53935; font-weight: bold; white-space: nowrap; }
+.spend-item .s-del {
+  background: none; border: none; color: #ccc; cursor: pointer;
+  font-size: 1rem; padding: 2px 6px; border-radius: 6px;
+}
+.spend-item .s-del:hover { background: #fee; color: #e53935; }
+
+/* ===== Footer ===== */
+.footer { text-align: center; color: #ccc; font-size: 0.7rem; margin-top: 20px; padding-bottom: 20px; }
+
+/* ===== Responsive ===== */
+@media (max-width: 600px) {
+  body { padding: 6px; }
+  .app-title { font-size: 1.3rem; }
+  .card { padding: 12px; border-radius: 14px; }
+  .info-panel { grid-template-columns: 1fr; }
+  .tab { padding: 8px 20px; font-size: 0.95rem; }
+  .summary-item .value { font-size: 1.1rem; }
+  table { font-size: 0.75rem; min-width: 500px; }
+  .task-check, .chore-check { width: 22px; height: 22px; }
+  .spend-input { width: 50px; }
+}
+</style>
+</head>
+<body class="theme-r">
+
+<h1 class="app-title" id="app-title">りおとのおこづかいちょう</h1>
+
+<div class="tabs">
+  <button class="tab active-r" id="tab-r" onclick="switchChild('r')">Rくん</button>
+  <button class="tab" id="tab-s" onclick="switchChild('s')">Sくん</button>
+</div>
+
+<!-- Info Panel -->
+<div class="card" id="info-card"></div>
+
+<!-- Month Navigation + Summary -->
+<div class="card">
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)">◀</button>
+    <div class="month-label" id="month-label"></div>
+    <button onclick="changeMonth(1)">▶</button>
+  </div>
+  <div class="summary-row">
+    <div class="summary-item">
+      <div class="label">きほんのおこづかい</div>
+      <div class="value" id="sum-base">0円</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">タスクでかせいだ</div>
+      <div class="value earned" id="sum-earned">0円</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">つかったおかね</div>
+      <div class="value spent" id="sum-spent">0円</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">のこっているおかね</div>
+      <div class="value" id="sum-balance">0円</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Table -->
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead id="table-head"></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+  <!-- Bonus section (R only) -->
+  <div class="bonus-section" id="bonus-section" style="display:none">
+    <div class="bonus-row">
+      <label>🏅 テスト100点ボーナス</label>
+      <span style="font-size:0.85rem;color:#888">まいすう:</span>
+      <input type="number" class="bonus-input" id="bonus-count" min="0" value="0" onchange="onBonusChange()">
+      <span class="bonus-result" id="bonus-result">+0円</span>
+    </div>
+  </div>
+</div>
+
+<!-- Spending Log -->
+<div class="card">
+  <div class="spend-log-title">つかったおかねのきろく</div>
+  <div class="spend-log-form">
+    <div class="field">
+      <label>ひ</label>
+      <input type="number" id="spend-day" min="1" max="31" style="width:50px" placeholder="1">
+    </div>
+    <div class="field">
+      <label>なにに？</label>
+      <input type="text" id="spend-desc" placeholder="おかし など" style="width:130px">
+    </div>
+    <div class="field">
+      <label>きんがく</label>
+      <input type="number" id="spend-amount" min="0" placeholder="100" style="width:70px">
+    </div>
+    <button onclick="addSpend()">きろく</button>
+  </div>
+  <div class="spend-list" id="spend-list"></div>
+</div>
+
+<div class="footer">おこづかいちょう - データはこのブラウザにほぞんされます</div>
+
+<script>
+// ===== CONFIG =====
+const CONFIG = {
+  r: {
+    name: 'りおと',
+    base: 300,
+    color: '#4a7a94',
+    tasks: [
+      { id: 'challenge', label: 'チャレンジ\nタッチ\n2教科', shortLabel: 'チャレンジタッチを2教科する', emoji: '📱', amount: 20 },
+      { id: 'school',    label: '明日の\n学校の\nじゅんび', shortLabel: '明日の学校のじゅんびをする', emoji: '🎒', amount: 10 },
+      { id: 'school_go', label: '学校に\nいった', shortLabel: '学校にいった', emoji: '🏫', amount: 20 },
+      { id: 'game',      label: 'ゲーム\n時間を\nまもる', shortLabel: 'ゲームをタイマーどおりにおわる', emoji: '🎮', amount: 10 },
+    ],
+    chores: [
+      { id: 'laundry',  label: '洗たく物\nたたむ', shortLabel: 'せんたく物をたたむ', emoji: '👕' },
+      { id: 'curtain',  label: 'カーテン\nしめる', shortLabel: 'カーテンをしめる', emoji: '🪟' },
+    ],
+    chorePenalty: 10,
+    bonus: { label: 'テスト100点', amount: 500, emoji: '🏅' },
+  },
+  s: {
+    name: 'しょう',
+    base: 100,
+    color: '#a06060',
+    tasks: [
+      { id: 'study',   label: 'しゅくだいと\nチャレンジ\nタッチ', shortLabel: 'しゅくだいとチャレンジタッチ', emoji: '📖', amount: 10 },
+      { id: 'prepare', label: 'がっこうの\nじゅんび\nかたづけ', shortLabel: 'がっこうのじゅんび、かたづけ', emoji: '🎒', amount: 10 },
+      { id: 'hoikuen_go', label: 'ほいくえんに\nいった', shortLabel: 'ほいくえんにいった', emoji: '🏫', amount: 10 },
+    ],
+    chores: [
+      { id: 'curtain', label: 'あさ\nカーテン\nあける', shortLabel: 'あさカーテンをあける', emoji: '🪟' },
+    ],
+    chorePenalty: 0,
+    bonus: null,
+  }
+};
+
+let currentChild = 'r';
+let currentYear, currentMonth;
+
+// Init to current month
+const now = new Date();
+currentYear = now.getFullYear();
+currentMonth = now.getMonth(); // 0-indexed
+
+// ===== STORAGE =====
+function storageKey(child, year, month) {
+  return `okozukai_v2_${child}_${year}_${String(month+1).padStart(2,'0')}`;
+}
+
+function loadMonth(child, year, month) {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey(child, year, month))) || {};
+  } catch { return {}; }
+}
+
+function saveMonth(child, year, month, data) {
+  localStorage.setItem(storageKey(child, year, month), JSON.stringify(data));
+}
+
+function getMonthData() {
+  return loadMonth(currentChild, currentYear, currentMonth);
+}
+
+function setMonthData(data) {
+  saveMonth(currentChild, currentYear, currentMonth, data);
+}
+
+// ===== HELPERS =====
+function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+function isToday(day) {
+  return currentYear === now.getFullYear() && currentMonth === now.getMonth() && day === now.getDate();
+}
+function cfg() { return CONFIG[currentChild]; }
+
+// ===== SWITCH =====
+function switchChild(c) {
+  currentChild = c;
+  document.body.className = 'theme-' + c;
+  document.getElementById('tab-r').className = 'tab' + (c === 'r' ? ' active-r' : '');
+  document.getElementById('tab-s').className = 'tab' + (c === 's' ? ' active-s' : '');
+  document.getElementById('app-title').textContent = cfg().name + 'のおこづかいちょう';
+  renderInfoPanel();
+  render();
+}
+
+function changeMonth(delta) {
+  currentMonth += delta;
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  render();
+}
+
+// ===== INFO PANEL =====
+function renderInfoPanel() {
+  const c = cfg();
+  let html = '<div class="info-panel">';
+
+  // Left top: basic
+  html += `<div class="info-box">
+    <h3>🐷 まいつき きほんのおこづかい</h3>
+    <ul><li>毎月のきほん <span class="amount">${c.base}円</span></li></ul>
+  </div>`;
+
+  // Right top: tasks
+  html += `<div class="info-box">
+    <h3>📋 おしごとタスク<span style="font-size:0.7rem;color:#999;margin-left:4px">(できたら○をつけるよ)</span></h3>
+    <ul>`;
+  c.tasks.forEach(t => {
+    html += `<li>${t.emoji} ${t.shortLabel} <span class="amount">+${t.amount}円</span></li>`;
+  });
+  html += `</ul></div>`;
+
+  // Left bottom: chores
+  html += `<div class="info-box">
+    <h3>🏠 おうちのやくわり <span class="no-money">(おかねはふえないけどだいじ)</span></h3>
+    <ul>`;
+  c.chores.forEach(ch => {
+    html += `<li>${ch.emoji} ${ch.shortLabel}</li>`;
+  });
+  if (c.chorePenalty > 0) {
+    html += `<li style="font-size:0.78rem;color:#c62828;margin-top:4px">※わすれた日1回につき <span class="penalty">-${c.chorePenalty}円</span></li>`;
+  }
+  html += `</ul></div>`;
+
+  // Right bottom: bonus or total
+  if (c.bonus) {
+    html += `<div class="info-box">
+      <h3>🏅 ボーナス</h3>
+      <ul><li>${c.bonus.emoji} ${c.bonus.label} 1まい <span class="amount">+${c.bonus.amount}円</span></li></ul>
+    </div>`;
+  } else {
+    html += `<div class="info-box">
+      <h3>💰 こんげつのごうけい</h3>
+      <ul><li>がんばったぶんだけおこづかいがふえるよ！</li></ul>
+    </div>`;
+  }
+
+  html += '</div>';
+  document.getElementById('info-card').innerHTML = html;
+}
+
+// ===== RENDER =====
+function render() {
+  const c = cfg();
+  const days = daysInMonth(currentYear, currentMonth);
+  const data = getMonthData();
+  if (!data.tasks) data.tasks = {};
+  if (!data.chores) data.chores = {};
+  if (!data.spends) data.spends = [];
+  if (data.bonus === undefined) data.bonus = 0;
+
+  // Month label
+  document.getElementById('month-label').textContent = `${currentYear}年 ${currentMonth + 1}月`;
+
+  // Table header
+  let headHtml = '<tr><th>日付</th>';
+  c.tasks.forEach(t => {
+    headHtml += `<th>${t.emoji}<br>${t.label.replace(/\n/g,'<br>')}<br><span style="color:#4caf50;font-size:0.68rem">+${t.amount}円</span></th>`;
+  });
+  c.chores.forEach(ch => {
+    headHtml += `<th>${ch.emoji}<br>${ch.label.replace(/\n/g,'<br>')}</th>`;
+  });
+  headHtml += '<th>きょうの<br>かせぎ</th><th>のこり</th></tr>';
+  document.getElementById('table-head').innerHTML = headHtml;
+
+  // Bonus
+  if (c.bonus) {
+    document.getElementById('bonus-section').style.display = '';
+    document.getElementById('bonus-count').value = data.bonus || 0;
+    document.getElementById('bonus-result').textContent = '+' + ((data.bonus || 0) * c.bonus.amount) + '円';
+  } else {
+    document.getElementById('bonus-section').style.display = 'none';
+  }
+
+  // Calculate running balance
+  let runningBalance = c.base + (c.bonus ? (data.bonus || 0) * c.bonus.amount : 0);
+
+  // Table body
+  let bodyHtml = '';
+  let totalEarned = 0;
+  let totalSpent = 0;
+
+  // Pre-calc spending per day
+  const spendPerDay = {};
+  (data.spends || []).forEach(s => {
+    spendPerDay[s.day] = (spendPerDay[s.day] || 0) + s.amount;
+  });
+
+  for (let d = 1; d <= days; d++) {
+    const today = isToday(d);
+    bodyHtml += `<tr class="${today ? 'today-row' : ''}">`;
+    bodyHtml += `<td class="day-cell">${currentMonth + 1}/${d}</td>`;
+
+    let dayEarn = 0;
+
+    // Task checkboxes
+    c.tasks.forEach(t => {
+      const key = `${d}_${t.id}`;
+      const checked = data.tasks[key] ? 'checked' : '';
+      if (data.tasks[key]) dayEarn += t.amount;
+      bodyHtml += `<td><input type="checkbox" class="task-check" ${checked} onchange="toggleTask(${d},'${t.id}',this.checked)"></td>`;
+    });
+
+    // Chore checkboxes
+    c.chores.forEach(ch => {
+      const key = `${d}_${ch.id}`;
+      const checked = data.chores[key] ? 'checked' : '';
+      // Penalty: if chore NOT done, subtract penalty
+      bodyHtml += `<td><input type="checkbox" class="chore-check" ${checked} onchange="toggleChore(${d},'${ch.id}',this.checked)"></td>`;
+    });
+
+    // Chore penalty
+    let dayPenalty = 0;
+    if (c.chorePenalty > 0) {
+      c.chores.forEach(ch => {
+        const key = `${d}_${ch.id}`;
+        if (!data.chores[key]) dayPenalty += c.chorePenalty;
+      });
+    }
+
+    // Only count penalties for days up to today (don't penalize future)
+    const dateObj = new Date(currentYear, currentMonth, d);
+    const isFuture = dateObj > now;
+    if (isFuture) dayPenalty = 0;
+
+    const daySpend = spendPerDay[d] || 0;
+    const dayNet = dayEarn - dayPenalty;
+    totalEarned += dayEarn;
+    if (!isFuture) totalEarned -= dayPenalty; // count penalty against earned for display
+    totalSpent += daySpend;
+    runningBalance += dayNet - daySpend;
+
+    bodyHtml += `<td class="daily-earn">${dayNet > 0 ? '+' + dayNet : (dayNet < 0 ? dayNet : '')}</td>`;
+    bodyHtml += `<td class="daily-balance">${runningBalance}円</td>`;
+    bodyHtml += '</tr>';
+  }
+  document.getElementById('table-body').innerHTML = bodyHtml;
+
+  // Summary
+  const bonusAmount = c.bonus ? (data.bonus || 0) * c.bonus.amount : 0;
+  document.getElementById('sum-base').textContent = c.base + '円';
+  document.getElementById('sum-earned').textContent = '+' + (totalEarned + bonusAmount) + '円';
+  document.getElementById('sum-spent').textContent = totalSpent > 0 ? '-' + totalSpent + '円' : '0円';
+  document.getElementById('sum-balance').textContent = runningBalance + '円';
+
+  // Spend list
+  renderSpendList(data);
+}
+
+function renderSpendList(data) {
+  const list = document.getElementById('spend-list');
+  const spends = data.spends || [];
+  if (spends.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:#ccc;padding:10px;font-size:0.85rem">まだきろくがないよ</div>';
+    return;
+  }
+  const sorted = [...spends].sort((a, b) => a.day - b.day);
+  list.innerHTML = sorted.map((s, i) => `
+    <div class="spend-item">
+      <span class="s-date">${currentMonth+1}/${s.day}</span>
+      <span class="s-desc">${escapeHtml(s.desc)}</span>
+      <span class="s-amount">-${s.amount}円</span>
+      <button class="s-del" onclick="deleteSpend(${i})" title="さくじょ">×</button>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ===== ACTIONS =====
+function toggleTask(day, taskId, checked) {
+  const data = getMonthData();
+  if (!data.tasks) data.tasks = {};
+  data.tasks[`${day}_${taskId}`] = checked;
+  setMonthData(data);
+  render();
+}
+
+function toggleChore(day, choreId, checked) {
+  const data = getMonthData();
+  if (!data.chores) data.chores = {};
+  data.chores[`${day}_${choreId}`] = checked;
+  setMonthData(data);
+  render();
+}
+
+function onBonusChange() {
+  const data = getMonthData();
+  data.bonus = parseInt(document.getElementById('bonus-count').value, 10) || 0;
+  setMonthData(data);
+  render();
+}
+
+function addSpend() {
+  const day = parseInt(document.getElementById('spend-day').value, 10);
+  const desc = document.getElementById('spend-desc').value.trim();
+  const amount = parseInt(document.getElementById('spend-amount').value, 10);
+  const days = daysInMonth(currentYear, currentMonth);
+
+  if (!day || day < 1 || day > days || !desc || !amount || amount <= 0) {
+    alert('ひ・ないよう・きんがくをただしくいれてね！');
+    return;
+  }
+
+  const data = getMonthData();
+  if (!data.spends) data.spends = [];
+  data.spends.push({ day, desc, amount, id: Date.now() });
+  setMonthData(data);
+  document.getElementById('spend-desc').value = '';
+  document.getElementById('spend-amount').value = '';
+  render();
+}
+
+function deleteSpend(sortedIndex) {
+  if (!confirm('このきろくをさくじょしますか？')) return;
+  const data = getMonthData();
+  const sorted = [...data.spends].sort((a, b) => a.day - b.day);
+  const target = sorted[sortedIndex];
+  data.spends = data.spends.filter(s => s.id !== target.id);
+  setMonthData(data);
+  render();
+}
+
+// ===== INIT =====
+switchChild('r');
+</script>
+</body>
+</html>
