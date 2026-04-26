@@ -272,6 +272,54 @@ tbody td {
 }
 .spend-item .s-del:hover { background: #fee; color: #e53935; }
 
+/* ===== Both Totals Dashboard ===== */
+.both-totals-card {
+  background: white;
+  border-radius: 18px;
+  padding: 14px 18px;
+  max-width: 900px;
+  margin: 0 auto 14px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  border: 2px solid rgba(0,0,0,0.04);
+}
+.both-totals-title {
+  font-size: 0.85rem;
+  color: #888;
+  text-align: center;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+.both-totals-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.both-totals-item {
+  text-align: center;
+  padding: 12px 8px;
+  border-radius: 14px;
+}
+.both-totals-item.r { background: linear-gradient(180deg, #d5eef8 0%, #e8f4f8 100%); }
+.both-totals-item.s { background: linear-gradient(180deg, #fce4ec 0%, #f8e8e8 100%); }
+.both-totals-item .name {
+  font-size: 0.9rem;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.both-totals-item.r .name { color: #4a7a94; }
+.both-totals-item.s .name { color: #a06060; }
+.both-totals-item .amount {
+  font-size: 1.7rem;
+  font-weight: bold;
+}
+.both-totals-item.r .amount { color: #4a7a94; }
+.both-totals-item.s .amount { color: #a06060; }
+.both-totals-item .sub {
+  font-size: 0.72rem;
+  color: #777;
+  margin-top: 4px;
+}
+
 /* ===== Footer ===== */
 .footer { text-align: center; color: #ccc; font-size: 0.7rem; margin-top: 20px; padding-bottom: 20px; }
 
@@ -292,6 +340,9 @@ tbody td {
 <body class="theme-r">
 
 <h1 class="app-title" id="app-title">りおとのおこづかいちょう</h1>
+
+<!-- Both kids' totals dashboard -->
+<div class="both-totals-card" id="both-totals"></div>
 
 <div class="tabs">
   <button class="tab active-r" id="tab-r" onclick="switchChild('r')">Rくん</button>
@@ -387,7 +438,7 @@ const CONFIG = {
       { id: 'laundry',  label: '洗たく物\nたたむ', shortLabel: 'せんたく物をたたむ', emoji: '👕' },
       { id: 'curtain',  label: 'カーテン\nしめる', shortLabel: 'カーテンをしめる', emoji: '🪟' },
     ],
-    chorePenalty: 10,
+    chorePenalty: 0,
     bonus: { label: 'テスト100点', amount: 500, emoji: '🏅' },
   },
   s: {
@@ -397,10 +448,11 @@ const CONFIG = {
     tasks: [
       { id: 'study',   label: 'しゅくだいと\nチャレンジ\nタッチ', shortLabel: 'しゅくだいとチャレンジタッチ', emoji: '📖', amount: 10 },
       { id: 'prepare', label: 'がっこうの\nじゅんび\nかたづけ', shortLabel: 'がっこうのじゅんび、かたづけ', emoji: '🎒', amount: 10 },
-      { id: 'hoikuen_go', label: 'ほいくえんに\nいった', shortLabel: 'ほいくえんにいった', emoji: '🏫', amount: 10 },
+      { id: 'hoikuen_go', label: 'がっこうに\nいくじかんを\nまもれた', shortLabel: 'がっこうにいくじかんをまもれた', emoji: '🏫', amount: 10 },
     ],
     chores: [
       { id: 'curtain', label: 'あさ\nカーテン\nあける', shortLabel: 'あさカーテンをあける', emoji: '🪟' },
+      { id: 'laundry', label: 'せんたくもの\nたたむ', shortLabel: 'せんたくものをたたむ', emoji: '👕' },
     ],
     chorePenalty: 0,
     bonus: null,
@@ -512,6 +564,46 @@ function renderInfoPanel() {
   document.getElementById('info-card').innerHTML = html;
 }
 
+// ===== BOTH TOTALS =====
+function calcMonthSummary(child, year, month) {
+  const c = CONFIG[child];
+  const data = loadMonth(child, year, month);
+  const tasks = data.tasks || {};
+  const spends = data.spends || [];
+  const bonusCount = data.bonus || 0;
+  const days = daysInMonth(year, month);
+  let earned = 0;
+  for (let d = 1; d <= days; d++) {
+    c.tasks.forEach(t => {
+      if (tasks[`${d}_${t.id}`]) earned += t.amount;
+    });
+  }
+  const bonusAmt = c.bonus ? bonusCount * c.bonus.amount : 0;
+  const spent = spends.reduce((s, x) => s + (x.amount || 0), 0);
+  const balance = c.base + earned + bonusAmt - spent;
+  return { base: c.base, earned, bonus: bonusAmt, spent, balance };
+}
+
+function renderBothTotals() {
+  const r = calcMonthSummary('r', currentYear, currentMonth);
+  const s = calcMonthSummary('s', currentYear, currentMonth);
+  document.getElementById('both-totals').innerHTML = `
+    <div class="both-totals-title">📊 ${currentYear}年 ${currentMonth + 1}月のおこづかい</div>
+    <div class="both-totals-grid">
+      <div class="both-totals-item r">
+        <div class="name">${CONFIG.r.name}くん（Rくん）</div>
+        <div class="amount">${r.balance}円</div>
+        <div class="sub">きほん${r.base}円 ＋ かせいだ${r.earned + r.bonus}円 − つかった${r.spent}円</div>
+      </div>
+      <div class="both-totals-item s">
+        <div class="name">${CONFIG.s.name}くん（Sくん）</div>
+        <div class="amount">${s.balance}円</div>
+        <div class="sub">きほん${s.base}円 ＋ かせいだ${s.earned + s.bonus}円 − つかった${s.spent}円</div>
+      </div>
+    </div>
+  `;
+}
+
 // ===== RENDER =====
 function render() {
   const c = cfg();
@@ -618,6 +710,9 @@ function render() {
 
   // Spend list
   renderSpendList(data);
+
+  // Both kids' totals (top dashboard)
+  renderBothTotals();
 }
 
 function renderSpendList(data) {
